@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Oslo 21. til 23. mai 2027 | Hotelloversikt</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <style>
+    :root { --bg:#f6f8fa; --surface:#ffffff; --surface-subtle:#f0f4f8; --border:#d8e1ea; --border-strong:#b8c7d6; --ink:#0f2537; --ink-muted:#46586b; --accent:#0b63b8; --accent-hover:#084d91; --accent-tint:#eaf3fc; --ok-bg:#e7f6ee; --ok-ink:#0f5c35; --warn-bg:#fff6e5; --warn-ink:#7d4a00; --caution-bg:#fdecec; --caution-ink:#8c1d18; --text-h2:1.25rem; --text-body:0.9375rem; --text-sm:0.8125rem; --radius:10px; }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin:0; font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; font-size:var(--text-body); line-height:1.55; color:var(--ink); background:var(--bg); font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased; }
+    a { color:var(--accent); text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    .topbar { background:var(--ink); color:#ffffff; border-bottom:1px solid rgba(255,255,255,0.1); }
+    .topbar-inner { max-width:1120px; margin:0 auto; padding:0.85rem 1.25rem; display:flex; align-items:center; justify-content:space-between; gap:1rem; }
+    .brand { font-weight:700; font-size:1.05rem; letter-spacing:-0.02em; color:#ffffff; text-decoration:none; }
+    .topbar-nav { display:flex; gap:1.25rem; font-size:var(--text-sm); }
+    .topbar-nav a { color:rgba(255,255,255,0.86); font-weight:500; }
+    .topbar-nav a:hover { color:#ffffff; text-decoration:none; }
+    .container { max-width:1120px; margin:0 auto; padding:2rem 1.25rem 4rem; }
+    header.page-head { margin-bottom:1.75rem; padding-bottom:1.5rem; border-bottom:1px solid var(--border); }
+    h1 { margin:0 0 0.5rem; font-size:clamp(1.75rem,3.2vw,2.35rem); font-weight:700; letter-spacing:-0.03em; line-height:1.15; color:var(--ink); }
+    .subtitle { margin:0; color:var(--ink-muted); max-width:65ch; font-size:var(--text-body); }
+    .trip-facts { margin-top:1.25rem; display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:0.75rem 1.5rem; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:1rem 1.25rem; }
+    .fact-label { display:block; font-size:var(--text-sm); color:var(--ink-muted); margin-bottom:0.15rem; }
+    .fact-value { font-weight:600; color:var(--ink); }
+    h2 { margin:2.25rem 0 0.75rem; font-size:var(--text-h2); font-weight:700; letter-spacing:-0.02em; color:var(--ink); }
+    .section-note { margin:0 0 1rem; color:var(--ink-muted); max-width:65ch; }
+    .recommendation { background:var(--surface); border:1px solid var(--border); border-left:4px solid var(--accent); border-radius:var(--radius); padding:1.25rem 1.5rem; margin-bottom:2rem; }
+    .recommendation h2 { margin-top:0; margin-bottom:0.5rem; }
+    .recommendation p { margin:0 0 0.75rem; max-width:68ch; }
+    .recommendation p:last-child { margin-bottom:0; }
+    .map-shell { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow:hidden; margin-bottom:2rem; position:relative; }
+    #hotelMap { width:100%; height:440px; position:relative; background:#e9eef3; z-index:1; }
+    .map-legend { display:flex; flex-wrap:wrap; align-items:center; gap:1rem 1.5rem; padding:0.7rem 1rem; background:var(--surface-subtle); border-top:1px solid var(--border); font-size:var(--text-sm); color:var(--ink-muted); }
+    .legend-item { display:inline-flex; align-items:center; gap:0.45rem; }
+    .legend-dot { width:11px; height:11px; border-radius:50%; display:inline-block; border:2px solid #ffffff; box-shadow:0 0 0 1px rgba(15,37,55,0.25); }
+    .leaflet-tooltip.hotel-tooltip, .svg-tooltip { background:#ffffff; color:var(--ink); border:1px solid var(--border-strong); border-radius:8px; box-shadow:0 8px 24px rgba(15,37,55,0.16); padding:0.65rem 0.8rem; font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; font-size:var(--text-sm); line-height:1.45; min-width:225px; white-space:normal; }
+    .svg-tooltip { position:absolute; pointer-events:none; z-index:20; display:none; max-width:270px; }
+    .hotel-tooltip-title { font-weight:700; font-size:var(--text-body); color:var(--ink); margin-bottom:0.15rem; }
+    .hotel-tooltip-area { color:var(--ink-muted); margin-bottom:0.45rem; }
+    .hotel-tooltip-prices { display:grid; grid-template-columns:auto 1fr; gap:0.15rem 0.65rem; padding-top:0.4rem; border-top:1px solid var(--border); }
+    .hotel-tooltip-prices dt { color:var(--ink-muted); margin:0; }
+    .hotel-tooltip-prices dd { margin:0; font-weight:600; text-align:right; color:var(--ink); }
+    .hotel-tooltip-hc { margin-top:0.45rem; padding-top:0.35rem; border-top:1px solid var(--border); font-weight:600; }
+    .controls { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.85rem; margin-bottom:1rem; padding:0.85rem 1rem; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); }
+    .segmented { display:inline-flex; background:var(--surface-subtle); border:1px solid var(--border); border-radius:8px; padding:2px; }
+    .segmented input { position:absolute; opacity:0; pointer-events:none; }
+    .segmented label { padding:0.42rem 0.85rem; font-size:var(--text-sm); font-weight:500; color:var(--ink-muted); border-radius:6px; cursor:pointer; user-select:none; transition:background-color 160ms cubic-bezier(0.22,1,0.36,1), color 160ms cubic-bezier(0.22,1,0.36,1); }
+    .segmented input:checked + label { background:var(--surface); color:var(--ink); font-weight:600; box-shadow:0 1px 2px rgba(15,37,55,0.08); }
+    .controls-right { display:flex; flex-wrap:wrap; align-items:center; gap:1rem; font-size:var(--text-sm); }
+    .check-label { display:inline-flex; align-items:center; gap:0.45rem; color:var(--ink); cursor:pointer; user-select:none; }
+    .check-label input { width:16px; height:16px; accent-color:var(--accent); }
+    select { font-family:inherit; font-size:var(--text-sm); color:var(--ink); background:var(--surface); border:1px solid var(--border-strong); border-radius:6px; padding:0.4rem 0.65rem; }
+    .table-wrap { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; text-align:left; min-width:780px; }
+    th { font-size:var(--text-sm); font-weight:600; color:var(--ink-muted); background:var(--surface-subtle); padding:0.75rem 0.9rem; border-bottom:1px solid var(--border); white-space:nowrap; }
+    td { padding:0.95rem 0.9rem; border-bottom:1px solid var(--border); vertical-align:top; font-size:var(--text-body); }
+    tbody tr:last-child td { border-bottom:none; }
+    tbody tr { transition:background-color 180ms cubic-bezier(0.22,1,0.36,1); }
+    tbody tr:hover { background:#f5f9fd; }
+    tbody tr.row-highlight { background:var(--accent-tint); }
+    .hotel-name { font-weight:600; color:var(--ink); display:block; }
+    .hotel-meta { font-size:var(--text-sm); color:var(--ink-muted); display:block; margin-top:0.15rem; }
+    .price-main { font-weight:700; color:var(--ink); white-space:nowrap; display:block; }
+    .price-sub { font-size:var(--text-sm); color:var(--ink-muted); display:block; margin-top:0.15rem; }
+    .status { display:inline-block; font-size:var(--text-sm); font-weight:600; padding:0.18rem 0.55rem; border-radius:5px; white-space:nowrap; }
+    .status-ok { background:var(--ok-bg); color:var(--ok-ink); }
+    .status-warn { background:var(--warn-bg); color:var(--warn-ink); }
+    .status-caution { background:var(--caution-bg); color:var(--caution-ink); }
+    .hc-detail { font-size:var(--text-sm); color:var(--ink-muted); margin-top:0.35rem; max-width:28ch; }
+    .contact-links { display:flex; flex-direction:column; gap:0.25rem; font-size:var(--text-sm); white-space:nowrap; }
+    .template-box { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:1.25rem 1.5rem; }
+    .template-controls { display:flex; flex-wrap:wrap; align-items:center; gap:0.85rem; margin-bottom:1rem; }
+    .template-preview { width:100%; min-height:215px; padding:0.95rem 1rem; font-family:inherit; font-size:var(--text-body); line-height:1.55; color:var(--ink); background:var(--surface-subtle); border:1px solid var(--border); border-radius:8px; resize:vertical; }
+    .template-actions { margin-top:0.9rem; display:flex; flex-wrap:wrap; align-items:center; gap:0.85rem; }
+    .btn-primary { appearance:none; border:none; background:var(--accent); color:#ffffff; font-family:inherit; font-size:var(--text-body); font-weight:600; padding:0.55rem 1.1rem; border-radius:7px; cursor:pointer; transition:background-color 160ms cubic-bezier(0.22,1,0.36,1); }
+    .btn-primary:hover { background:var(--accent-hover); }
+    .copy-feedback { font-size:var(--text-sm); color:var(--ok-ink); font-weight:500; }
+    .quick-links { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:0.85rem; }
+    .quick-link { display:block; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:0.95rem 1.1rem; color:var(--ink); text-decoration:none; transition:border-color 160ms cubic-bezier(0.22,1,0.36,1), transform 160ms cubic-bezier(0.22,1,0.36,1); }
+    .quick-link:hover { border-color:var(--accent); transform:translateY(-1px); text-decoration:none; }
+    .quick-link strong { display:block; color:var(--accent); margin-bottom:0.2rem; }
+    .quick-link span { display:block; font-size:var(--text-sm); color:var(--ink-muted); }
+    footer { margin-top:3rem; padding-top:1.25rem; border-top:1px solid var(--border); font-size:var(--text-sm); color:var(--ink-muted); }
+    @media (max-width: 700px) { .topbar-inner { flex-direction:column; align-items:flex-start; gap:0.4rem; } #hotelMap { height:340px; } .controls { flex-direction:column; align-items:stretch; } .segmented { width:100%; } .segmented label { flex:1; text-align:center; } }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition:none !important; } }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/oslo">pskinnes.no/oslo</a>
+      <nav class="topbar-nav" aria-label="Hopp til seksjon">
+        <a href="#kart">Kart</a>
+        <a href="#oversikt">Hotelloversikt</a>
+        <a href="#foresporsel">E-postmal</a>
+        <a href="#direktesok">Direktesøk</a>
+      </nav>
+    </div>
+  </div>
+  <main class="container">
+    <header class="page-head">
+      <h1>Hoteller i Oslo for Ivers konfirmasjon</h1>
+      <p class="subtitle">Samlet oversikt for helgen 21. til 23. mai 2027 (2 netter) for 4 personer, med fokus på 1 familierom eller 2 rom der minst 1 rom er tilrettelagt for rullestol.</p>
+      <div class="trip-facts" role="region" aria-label="Reisedetaljer">
+        <div><span class="fact-label">Dato</span><span class="fact-value">Fre 21. mai til søn 23. mai 2027</span></div>
+        <div><span class="fact-label">Anledning</span><span class="fact-value">Konfirmasjon Iver (lør 22. mai)</span></div>
+        <div><span class="fact-label">Reisefølge</span><span class="fact-value">4 personer (1 eller 2 rom)</span></div>
+        <div><span class="fact-label">Tilgjengelighet</span><span class="fact-value">Minst 1 rullestolvennlig HC-rom</span></div>
+      </div>
+    </header>
+    <section class="recommendation" aria-label="Anbefaling">
+      <h2>Rask vurdering</h2>
+      <p><strong>Radisson Blu Scandinavia Hotel</strong> er det eneste hotellet i testen som bekrefter ledig rullestoltilpasset rom direkte i romvelgeren på nett (ved 2 standardrom, fra 7 276 kr forhåndsbetalt / 8 228 kr med gratis avbestilling for medlemmer). Du bodde også her våren 2026.</p>
+      <p>Hvis dere foretrekker <strong>1 familierom eller sammenkoblede rom (connecting room)</strong>, gir <strong>Comfort Hotel Grand Central</strong> (fra 5 701 kr) og <strong>Clarion Hotel Oslo / The Hub</strong> (fra 8 379 til 9 588 kr) god verdi, men her må HC-rom alltid bekreftes per e-post eller telefon før bestilling. Merk også at <strong>Scandic Byporten</strong> har 5 cm terskel inn til badet på HC-rommene.</p>
+    </section>
+    <section id="kart" aria-label="Hotellkart">
+      <h2>Kart over hotellene</h2>
+      <p class="section-note">Hold musepekeren over et punkt for å se totalpris for 2 netter (1 og 2 rom) og HC-status. Klikk på et punkt for å hoppe direkte til hotellet i tabellen.</p>
+      <div class="map-shell">
+        <div id="hotelMap" role="application" aria-label="Kart over hoteller i Oslo sentrum"></div>
+        <div id="svgTooltip" class="svg-tooltip"></div>
+        <div class="map-legend">
+          <span class="legend-item"><span class="legend-dot" style="background:#0f5c35"></span>Bekreftet HC-rom på nett</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#0b63b8"></span>HC-rom må forespørres</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#8c1d18"></span>OBS: badeterskel (5 cm)</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#46586b"></span>Oslo S (referansepunkt)</span>
+        </div>
+      </div>
+    </section>
+    <section id="oversikt" aria-label="Hotellsammenligning">
+      <h2>Sammenligning av hoteller (2 netter totalt)</h2>
+      <p class="section-note">Alle priser er totalpris i NOK for 2 netter (21. til 23. mai 2027) for 4 voksne, inkludert skatter og avgifter. Filtrene oppdaterer både kartet og tabellen.</p>
+      <div class="controls">
+        <div class="segmented" role="radiogroup" aria-label="Romløsning">
+          <input type="radio" name="roomMode" id="mode-all" value="all" checked>
+          <label for="mode-all">Alle</label>
+          <input type="radio" name="roomMode" id="mode-two" value="two">
+          <label for="mode-two">2 rom (2+2)</label>
+          <input type="radio" name="roomMode" id="mode-one" value="one">
+          <label for="mode-one">1 familierom (4)</label>
+        </div>
+        <div class="controls-right">
+          <label class="check-label"><input type="checkbox" id="onlyConfirmedHc">Kun HC-rom bekreftet på nett</label>
+          <label>Sorter: <select id="sortBy" aria-label="Sorter hoteller"><option value="recommended">Anbefalt (HC først)</option><option value="priceAsc">Laveste pris</option><option value="ratingDesc">Høyeste vurdering</option></select></label>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Hotell og beliggenhet</th><th>1 rom (4 pers)</th><th>2 rom (2+2 pers)</th><th>Rullestol / HC-rom</th><th>Frokost</th><th>Kontakt og lenke</th></tr></thead>
+          <tbody id="hotelRows"></tbody>
+        </table>
+      </div>
+    </section>
+    <section id="foresporsel" aria-label="E-postmal for HC-rom">
+      <h2>Ferdig e-postmal for forespørsel om HC-rom</h2>
+      <p class="section-note">Velg et hotell for å fylle inn mottaker og kopiere teksten, eller åpne direkte i e-postklienten din.</p>
+      <div class="template-box">
+        <div class="template-controls">
+          <label for="templateHotel">Velg hotell:</label>
+          <select id="templateHotel"></select>
+          <label for="templateSetup">Ønsket løsning:</label>
+          <select id="templateSetup">
+            <option value="two">2 rom (1 HC-rom + 1 standardrom, gjerne ved siden av hverandre)</option>
+            <option value="one">1 familierom / connecting room med rullestoltilpasset bad</option>
+          </select>
+        </div>
+        <textarea id="templateText" class="template-preview" aria-label="E-posttekst"></textarea>
+        <div class="template-actions">
+          <button type="button" class="btn-primary" id="copyTemplateBtn">Kopier e-posttekst</button>
+          <a id="mailtoLink" href="#">Åpne i e-postprogram</a>
+          <span id="copyFeedback" class="copy-feedback" aria-live="polite"></span>
+        </div>
+      </div>
+    </section>
+    <section id="direktesok" aria-label="Direktesøk for oppdaterte priser">
+      <h2>Sjekk ferske priser direkte hos kjedene</h2>
+      <p class="section-note">Lenkene under åpner søk for Oslo 21. til 23. mai 2027 slik at du raskt kan kontrollere dagspris og medlemsrabatt (Thon+, Radisson Rewards, Strawberry, Scandic Friends).</p>
+      <div class="quick-links">
+        <a class="quick-link" href="https://www.google.com/travel/hotels/Oslo?q=Oslo&hl=nb-NO&gl=no&checkin=2027-05-21&checkout=2027-05-23&adults=4" target="_blank" rel="noopener"><strong>Google Hotels (4 voksne)</strong><span>Sammenlign alle sentrumshoteller for 21. til 23. mai 2027</span></a>
+        <a class="quick-link" href="https://www.radissonhotels.com/no-no/hoteller/radisson-blu-oslo-scandinavia" target="_blank" rel="noopener"><strong>Radisson Blu Scandinavia</strong><span>Sjekk medlemspris og bekreftet HC-rom</span></a>
+        <a class="quick-link" href="https://www.strawberry.no/hotell/norge/oslo/" target="_blank" rel="noopener"><strong>Strawberry Oslo</strong><span>Clarion The Hub, Clarion Oslo, Comfort Grand Central</span></a>
+        <a class="quick-link" href="https://www.thonhotels.no/hoteller/norge/oslo/" target="_blank" rel="noopener"><strong>Thon Hotels Oslo (Thon+)</strong><span>Panorama, Opera, Rosenkrantz, Terminus</span></a>
+        <a class="quick-link" href="https://www.scandichotels.no/hotell/norge/oslo" target="_blank" rel="noopener"><strong>Scandic Oslo</strong><span>Oslo City, Victoria, St. Olavs plass, Byporten</span></a>
+      </div>
+    </section>
+    <footer>Oppdatert 18. desember 2026. Priser hentet fra Google Hotels, Radisson og Strawberry for 21. til 23. mai 2027 (kan endre seg fram mot avreise). Kartdata fra OpenStreetMap.</footer>
+  </main>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script>
+    const HOTELS = [{"id":"radisson-scandinavia","name":"Radisson Blu Scandinavia Hotel","chain":"Radisson","area":"Holbergs plass / Slottet","lat":59.9194,"lng":10.7335,"rating":4.2,"stars":"4★","oneRoomPrice":7692,"oneRoomNote":"Deluxe-familierom (medlem, kun rom). 9 802 kr inkl. frokost.","twoRoomPrice":7276,"twoRoomNote":"2 × Standardrom (medlem forhåndsbetalt). 8 228 kr fleksibel / 10 144 kr inkl. frokost.","hcStatus":"ok","hcLabel":"Bekreftet HC-rom på nett","hcDetail":"Standardrom viser eksplisitt tilgjengelig HC-rom. HC-heis og HC-parkering. Bodde her våren 2026.","breakfast":"Valgfritt (tillegg)","phone":"+47 23 29 30 00","email":"info.scandinavia.oslo@radissonblu.com","url":"https://www.radissonhotels.com/no-no/hoteller/radisson-blu-oslo-scandinavia","rank":1},{"id":"comfort-grand-central","name":"Comfort Hotel Grand Central","chain":"Strawberry","area":"Oslo S / Østbanehallen","lat":59.9107,"lng":10.7507,"rating":4.1,"stars":"3★","oneRoomPrice":5701,"oneRoomNote":"Familierom for 4 pers (fra-pris).","twoRoomPrice":8850,"twoRoomNote":"2 × Standard dobbeltrom (Compact fra 8 292 kr).","hcStatus":"warn","hcLabel":"HC-rom må forespørres","hcDetail":"Handikapvennlig med HC-heis, men ingen egen HC-romkategori i nettbestillingen.","breakfast":"Valgfritt avhengig av pristype","phone":"+47 22 98 28 00","email":"co.grand.central@strawberry.no","url":"https://www.strawberry.no/hotell/norge/oslo/comfort-hotel-grand-central/","rank":2},{"id":"clarion-the-hub","name":"Clarion Hotel The Hub","chain":"Strawberry","area":"Ved Oslo S / Biskop Gunnerus' gt.","lat":59.9125,"lng":10.7501,"rating":4.4,"stars":"4★","oneRoomPrice":8379,"oneRoomNote":"Familierom fra 8 379 kr. Family connecting room fra 9 588 kr.","twoRoomPrice":10226,"twoRoomNote":"2 × Standard dobbeltrom (Compact fra 9 668 kr).","hcStatus":"warn","hcLabel":"HC-rom må forespørres","hcDetail":"Moderne hotell med HC-heis og HC-parkering. Kontakt hotellet for å låse spesifikt HC-rom.","breakfast":"Valgfritt (ofte inkl. i pakker)","phone":"+47 23 10 80 00","email":"cl.thehub@strawberry.no","url":"https://www.strawberry.no/hotell/norge/oslo/clarion-hotel-the-hub/","rank":3},{"id":"clarion-oslo","name":"Clarion Hotel Oslo","chain":"Strawberry","area":"Bjørvika","lat":59.9082,"lng":10.7575,"rating":4.6,"stars":"4★","oneRoomPrice":8500,"oneRoomNote":"Family connecting room (28 til 30 m²) fra 8 500 kr.","twoRoomPrice":10692,"twoRoomNote":"2 × Standard dobbeltrom (2 enkeltsenger fra 11 808 kr).","hcStatus":"warn","hcLabel":"HC-rom må forespørres","hcDetail":"Høyest vurdering (4,6/5). Handikapvennlig med HC-heis. HC-rom bekreftes per e-post/telefon.","breakfast":"Valgfritt avhengig av pristype","phone":"+47 21 95 97 50","email":"cl.oslo@strawberry.no","url":"https://www.strawberry.no/hotell/norge/oslo/clarion-hotel-oslo/","rank":4},{"id":"thon-panorama","name":"Thon Hotel Panorama","chain":"Thon Hotels","area":"Kvadraturen / Sentrum","lat":59.9096,"lng":10.7448,"rating":4.3,"stars":"4★","oneRoomPrice":8690,"oneRoomNote":"Ca. 4 345 kr/natt via Google Hotels (4 pers). Sjekk Thon+ for lavere medlemspris.","twoRoomPrice":10544,"twoRoomNote":"Estimat 2 × dobbeltrom (ca. 2 636 kr/rom/natt via Google Hotels).","hcStatus":"warn","hcLabel":"HC-rom må forespørres","hcDetail":"Handikapvennlig med HC-parkering og heis. Kontakt hotellet direkte for å sikre HC-rom.","breakfast":"Inkludert","phone":"+47 23 31 08 00","email":"panorama@olavthon.no","url":"https://www.thonhotels.no/hoteller/norge/oslo/thon-hotel-panorama/","rank":5},{"id":"comfort-karl-johan","name":"Comfort Hotel Karl Johan","chain":"Strawberry","area":"Karl Johans gate 12","lat":59.9122,"lng":10.7449,"rating":4.1,"stars":"3★","oneRoomPrice":6062,"oneRoomNote":"Ca. 3 031 kr/natt for 4 pers via Google Hotels.","twoRoomPrice":7016,"twoRoomNote":"Estimat 2 × dobbeltrom (ca. 1 754 kr/rom/natt).","hcStatus":"warn","hcLabel":"HC-rom må forespørres","hcDetail":"Handikapvennlig og HC-heis oppført på Google Hotels. Bekreft badetilpasning før booking.","breakfast":"Inkludert (på Google Hotels)","phone":"+47 23 01 03 50","email":"co.karljohan@strawberry.no","url":"https://www.strawberry.no/hotell/norge/oslo/comfort-hotel-karl-johan/","rank":6},{"id":"citybox-oslo","name":"Citybox Oslo","chain":"Citybox","area":"Prinsens gate 6 / Sentrum","lat":59.911,"lng":10.7468,"rating":4.2,"stars":"3★","oneRoomPrice":5840,"oneRoomNote":"Ca. 2 920 kr/natt for 4 pers via Google Hotels.","twoRoomPrice":6840,"twoRoomNote":"Estimat 2 × dobbeltrom (ca. 1 710 kr/rom/natt).","hcStatus":"warn","hcLabel":"HC-rom må forespørres","hcDetail":"Handikapvennlig med HC-heis og selvbetjent innsjekk. Sjekk plass og dusjløsning med hotellet.","breakfast":"Ikke inkludert","phone":"+47 21 42 04 80","email":"oslo@cityboxhotels.com","url":"https://cityboxhotels.com/hotels/oslo/oslo","rank":7},{"id":"scandic-oslo-city","name":"Scandic Oslo City","chain":"Scandic","area":"Europarådets plass / Oslo S","lat":59.9123,"lng":10.7517,"rating":4,"stars":"3★","oneRoomPrice":null,"oneRoomNote":"Sjekk direkte hos Scandic for 4-sengsrom.","twoRoomPrice":6056,"twoRoomNote":"Estimat 2 × dobbeltrom (ca. 1 514 kr/rom/natt via Google Hotels).","hcStatus":"warn","hcLabel":"3 HC-rom (ring/send e-post)","hcDetail":"3 HC-rom med 90 cm dørbredde, 55 cm sengehøyde og tregulv. Må bestilles direkte med hotellet.","breakfast":"Inkludert (standard hos Scandic)","phone":"+47 21 89 81 00","email":"oslocity@scandichotels.com","url":"https://www.scandichotels.no/hotell/norge/oslo/scandic-oslo-city","rank":8},{"id":"k7-hotel-oslo","name":"K7 Hotel Oslo","chain":"K7","area":"Kongens gate 7 / Kvadraturen","lat":59.9093,"lng":10.742,"rating":4,"stars":"3★","oneRoomPrice":4608,"oneRoomNote":"Rimeligste 4-sengsrom / familierom (2 304 kr/natt).","twoRoomPrice":4524,"twoRoomNote":"Estimat 2 × dobbeltrom (ca. 1 131 kr/rom/natt).","hcStatus":"warn","hcLabel":"HC-rom må forespørres","hcDetail":"Handikapvennlig med HC-heis. Enkel standard (hostell/hotell-hybrid), sjekk badetilpasning nøye.","breakfast":"Ikke inkludert","phone":"+47 23 10 08 00","email":"oslo@k7hotel.com","url":"https://k7hoteloslo.com/","rank":9},{"id":"scandic-byporten","name":"Scandic Byporten","chain":"Scandic","area":"Jernbanetorget 6 / Oslo S","lat":59.9117,"lng":10.7518,"rating":4,"stars":"3★","oneRoomPrice":5844,"oneRoomNote":"Ca. 2 922 kr/natt for 4 pers via Google Hotels.","twoRoomPrice":null,"twoRoomNote":"Sjekk direkte hos Scandic for 2 rom.","hcStatus":"caution","hcLabel":"OBS: 5 cm badeterskel","hcDetail":"Har 6 HC-rom, men Scandic opplyser om ca. 5 cm terskel/forhøyning inn til badet og trang frokostsal (Egon).","breakfast":"Inkludert (hos Egon)","phone":"+47 22 40 50 50","email":"byporten@scandichotels.com","url":"https://www.scandichotels.no/hotell/norge/oslo/scandic-byporten","rank":10}];
+    const fmtNok = (v) => v ? v.toLocaleString("nb-NO") + " kr" : "Sjekk direkte";
+    const rowsEl = document.getElementById("hotelRows");
+    const sortEl = document.getElementById("sortBy");
+    const hcOnlyEl = document.getElementById("onlyConfirmedHc");
+    const modeEls = document.querySelectorAll("input[name=roomMode]");
+    const mapEl = document.getElementById("hotelMap");
+    const svgTip = document.getElementById("svgTooltip");
+    let map = null, markerLayer = null;
+    const markersById = {};
+    function markerColor(s) { return s === "ok" ? "#0f5c35" : s === "caution" ? "#8c1d18" : "#0b63b8"; }
+    function tooltipHtml(h) {
+      const hcColor = h.hcStatus === "ok" ? "#0f5c35" : h.hcStatus === "caution" ? "#8c1d18" : "#7d4a00";
+      return "<div class=\"hotel-tooltip-title\">" + h.name + "</div>" +
+        "<div class=\"hotel-tooltip-area\">" + h.area + " · " + h.stars + " · " + h.rating.toFixed(1).replace(".", ",") + " / 5</div>" +
+        "<dl class=\"hotel-tooltip-prices\"><dt>1 rom (4 pers):</dt><dd>" + fmtNok(h.oneRoomPrice) + "</dd><dt>2 rom (2+2):</dt><dd>" + fmtNok(h.twoRoomPrice) + "</dd><dt>Frokost:</dt><dd>" + h.breakfast + "</dd></dl>" +
+        "<div class=\"hotel-tooltip-hc\" style=\"color:" + hcColor + "\">" + h.hcLabel + "</div>";
+    }
+    function scrollToRow(id) { const row = document.getElementById("row-" + id); if (row) { row.scrollIntoView({ behavior: "smooth", block: "center" }); row.classList.add("row-highlight"); setTimeout(() => row.classList.remove("row-highlight"), 1800); } }
+    function initLeaflet() {
+      if (typeof L === "undefined") return false;
+      try {
+        map = L.map("hotelMap", { scrollWheelZoom: false }).setView([59.9130, 10.7460], 14);
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "&copy; OpenStreetMap", maxZoom: 19 }).addTo(map);
+        L.circleMarker([59.9111, 10.7525], { radius: 6, fillColor: "#46586b", color: "#ffffff", weight: 2, fillOpacity: 0.9 }).bindTooltip("<div class=\"hotel-tooltip-title\">Oslo Sentralstasjon (Oslo S)</div><div class=\"hotel-tooltip-area\">Flytoget og kollektivknutepunkt</div>", { direction: "auto", offset: [0, -6], className: "hotel-tooltip" }).addTo(map);
+        markerLayer = L.layerGroup().addTo(map);
+        setTimeout(() => map.invalidateSize(), 200);
+        return true;
+      } catch (e) { map = null; return false; }
+    }
+    const hasLeaflet = initLeaflet();
+    function renderSvgFallback(list) {
+      const minLat = 59.9055, maxLat = 59.9225, minLng = 10.7270, maxLng = 10.7640;
+      const W = 900, H = 440;
+      const px = (lng) => ((lng - minLng) / (maxLng - minLng)) * W;
+      const py = (lat) => H - ((lat - minLat) / (maxLat - minLat)) * H;
+      const osloS = { x: px(10.7525), y: py(59.9111) };
+      const slottet = { x: px(10.7278), y: py(59.9170) };
+      let svg = "<svg viewBox=\"0 0 900 440\" style=\"width:100%;height:100%;display:block;background:#eef3f7\">";
+      svg += "<path d=\"M 0 365 Q 240 345 430 390 Q 640 430 900 355 L 900 440 L 0 440 Z\" fill=\"#cfe3f4\"/>";
+      svg += "<ellipse cx=\"" + slottet.x + "\" cy=\"" + slottet.y + "\" rx=\"68\" ry=\"46\" fill=\"#d8ebd8\"/>";
+      svg += "<line x1=\"" + slottet.x + "\" y1=\"" + slottet.y + "\" x2=\"" + osloS.x + "\" y2=\"" + osloS.y + "\" stroke=\"#ffffff\" stroke-width=\"7\" stroke-linecap=\"round\"/>";
+      svg += "<text x=\"" + (slottet.x + 12) + "\" y=\"" + (slottet.y + 4) + "\" fill=\"#46586b\" font-size=\"12\" font-weight=\"600\">Slottsparken</text>";
+      svg += "<text x=\"" + (osloS.x + 12) + "\" y=\"" + (osloS.y + 4) + "\" fill=\"#46586b\" font-size=\"12\" font-weight=\"600\">Oslo S</text>";
+      svg += "<text x=\"720\" y=\"415\" fill=\"#3a6d99\" font-size=\"12\" font-weight=\"600\">Oslofjorden / Bjørvika</text>";
+      svg += "<circle cx=\"" + osloS.x + "\" cy=\"" + osloS.y + "\" r=\"6\" fill=\"#46586b\" stroke=\"#ffffff\" stroke-width=\"2\"/>";
+      list.forEach(h => {
+        const x = px(h.lng).toFixed(1), y = py(h.lat).toFixed(1);
+        svg += "<g class=\"svg-pin\" data-id=\"" + h.id + "\" style=\"cursor:pointer\"><circle cx=\"" + x + "\" cy=\"" + y + "\" r=\"10\" fill=\"" + markerColor(h.hcStatus) + "\" stroke=\"#ffffff\" stroke-width=\"2.5\"/><title>" + h.name + "</title></g>";
+      });
+      svg += "</svg>";
+      mapEl.innerHTML = svg;
+      mapEl.querySelectorAll(".svg-pin").forEach(g => {
+        const h = HOTELS.find(x => x.id === g.getAttribute("data-id"));
+        if (!h) return;
+        g.addEventListener("mouseenter", (ev) => { svgTip.innerHTML = tooltipHtml(h); svgTip.style.display = "block"; const rect = mapEl.getBoundingClientRect(); svgTip.style.left = Math.min(rect.width - 250, Math.max(12, ev.clientX - rect.left + 14)) + "px"; svgTip.style.top = Math.max(12, ev.clientY - rect.top - 12) + "px"; });
+        g.addEventListener("mousemove", (ev) => { const rect = mapEl.getBoundingClientRect(); svgTip.style.left = Math.min(rect.width - 250, Math.max(12, ev.clientX - rect.left + 14)) + "px"; svgTip.style.top = Math.max(12, ev.clientY - rect.top - 12) + "px"; });
+        g.addEventListener("mouseleave", () => { svgTip.style.display = "none"; });
+        g.addEventListener("click", () => scrollToRow(h.id));
+      });
+    }
+    function renderMap(list) {
+      if (!hasLeaflet || !map || !markerLayer) { renderSvgFallback(list); return; }
+      markerLayer.clearLayers();
+      Object.keys(markersById).forEach(k => delete markersById[k]);
+      const bounds = [];
+      list.forEach(h => {
+        const m = L.circleMarker([h.lat, h.lng], { radius: 9, fillColor: markerColor(h.hcStatus), color: "#ffffff", weight: 2.5, opacity: 1, fillOpacity: 0.95 });
+        m.bindTooltip(tooltipHtml(h), { direction: "auto", offset: [0, -10], opacity: 1, className: "hotel-tooltip" });
+        m.on("mouseover", () => m.setRadius(11));
+        m.on("mouseout", () => m.setRadius(9));
+        m.on("click", () => scrollToRow(h.id));
+        m.addTo(markerLayer);
+        markersById[h.id] = m;
+        bounds.push([h.lat, h.lng]);
+      });
+      if (bounds.length > 1) map.fitBounds(bounds, { padding: [36, 36], maxZoom: 15 });
+      else if (bounds.length === 1) map.setView(bounds[0], 15);
+    }
+    function getActiveMode() { const c = document.querySelector("input[name=roomMode]:checked"); return c ? c.value : "all"; }
+    function effectivePrice(h, m) { if (m === "one") return h.oneRoomPrice || 999999; if (m === "two") return h.twoRoomPrice || 999999; const p = [h.oneRoomPrice, h.twoRoomPrice].filter(Boolean); return p.length ? Math.min(...p) : 999999; }
+    function renderAll() {
+      const mode = getActiveMode(), sort = sortEl.value, hcOnly = hcOnlyEl.checked;
+      let list = HOTELS.filter(h => (!hcOnly || h.hcStatus === "ok") && (mode !== "one" || h.oneRoomPrice) && (mode !== "two" || h.twoRoomPrice));
+      list.sort((a, b) => sort === "priceAsc" ? effectivePrice(a, mode) - effectivePrice(b, mode) : sort === "ratingDesc" ? b.rating - a.rating : a.rank - b.rank);
+      rowsEl.innerHTML = list.map(h => {
+        const sc = h.hcStatus === "ok" ? "status-ok" : h.hcStatus === "caution" ? "status-caution" : "status-warn";
+        return "<tr id=\"row-" + h.id + "\" data-hotel-id=\"" + h.id + "\"><td><span class=\"hotel-name\">" + h.name + "</span><span class=\"hotel-meta\">" + h.area + " · " + h.stars + " · " + h.rating.toFixed(1).replace(".", ",") + " / 5</span></td>" +
+          "<td><span class=\"price-main\">" + fmtNok(h.oneRoomPrice) + "</span><span class=\"price-sub\">" + h.oneRoomNote + "</span></td>" +
+          "<td><span class=\"price-main\">" + fmtNok(h.twoRoomPrice) + "</span><span class=\"price-sub\">" + h.twoRoomNote + "</span></td>" +
+          "<td><span class=\"status " + sc + "\">" + h.hcLabel + "</span><div class=\"hc-detail\">" + h.hcDetail + "</div></td>" +
+          "<td>" + h.breakfast + "</td>" +
+          "<td><div class=\"contact-links\"><a href=\"" + h.url + "\" target=\"_blank\" rel=\"noopener\">Nettside</a><a href=\"tel:" + h.phone.replace(/\s+/g, "") + "\">" + h.phone + "</a><a href=\"mailto:" + h.email + "\">" + h.email + "</a></div></td></tr>";
+      }).join("");
+      rowsEl.querySelectorAll("tr[data-hotel-id]").forEach(tr => {
+        const id = tr.getAttribute("data-hotel-id");
+        tr.addEventListener("mouseenter", () => { const m = markersById[id]; if (m) { m.setRadius(11); m.openTooltip(); } });
+        tr.addEventListener("mouseleave", () => { const m = markersById[id]; if (m) { m.setRadius(9); m.closeTooltip(); } });
+      });
+      renderMap(list);
+    }
+    modeEls.forEach(el => el.addEventListener("change", renderAll));
+    sortEl.addEventListener("change", renderAll);
+    hcOnlyEl.addEventListener("change", renderAll);
+    renderAll();
+    const tplHotelEl = document.getElementById("templateHotel");
+    const tplSetupEl = document.getElementById("templateSetup");
+    const tplTextEl = document.getElementById("templateText");
+    const mailtoEl = document.getElementById("mailtoLink");
+    const copyBtn = document.getElementById("copyTemplateBtn");
+    const copyFeedback = document.getElementById("copyFeedback");
+    HOTELS.forEach(h => { const o = document.createElement("option"); o.value = h.id; o.textContent = h.name + " (" + h.email + ")"; tplHotelEl.appendChild(o); });
+    function updateTemplate() {
+      const hotel = HOTELS.find(h => h.id === tplHotelEl.value) || HOTELS[0];
+      const setupLine = tplSetupEl.value === "two" ? "Vi ønsker 2 rom (2+2 personer), der 1 av rommene må være rullestoltilpasset (HC-rom) og rommene gjerne ligger ved siden av hverandre eller i samme etasje." : "Vi ønsker primært 1 familierom eller 2 sammenkoblede rom (connecting room) for 4 personer, der minst ett bad/rom er fullt tilrettelagt for rullestol (trinnfri dusj og god manøvreringsplass).";
+      const subject = "Forespørsel om rullestoltilpasset rom (HC-rom) 21. til 23. mai 2027";
+      const body = "Hei,\n\nVi skal til Oslo i forbindelse med en konfirmasjon og ønsker å høre om dere har ledig rullestoltilpasset rom (HC-rom) for 4 personer fra fredag 21. mai til søndag 23. mai 2027 (2 netter).\n\n" + setupLine + "\n\nKan dere bekrefte:\n1. Om dere har ledig HC-rom på disse datoene, og om badet er trinnfritt (uten terskel inn til bad/dusj)?\n2. Hva totalprisen blir for 2 netter (gjerne både med og uten frokost, samt eventuell medlemspris)?\n\nPå forhånd takk for hjelpen!\n\nMed vennlig hilsen\nPeter Mathias Skinnes";
+      tplTextEl.value = body;
+      mailtoEl.href = "mailto:" + encodeURIComponent(hotel.email) + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+      copyFeedback.textContent = "";
+    }
+    tplHotelEl.addEventListener("change", updateTemplate);
+    tplSetupEl.addEventListener("change", updateTemplate);
+    updateTemplate();
+    copyBtn.addEventListener("click", async () => { try { await navigator.clipboard.writeText(tplTextEl.value); copyFeedback.textContent = "Kopiert til utklippstavlen."; } catch { tplTextEl.select(); document.execCommand("copy"); copyFeedback.textContent = "Kopiert til utklippstavlen."; } });
+  </script>
+</body>
+</html>
