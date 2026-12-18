@@ -38,6 +38,10 @@
     .map-legend { display:flex; flex-wrap:wrap; align-items:center; gap:1rem 1.5rem; padding:0.7rem 1rem; background:var(--surface-subtle); border-top:1px solid var(--border); font-size:var(--text-sm); color:var(--ink-muted); }
     .legend-item { display:inline-flex; align-items:center; gap:0.45rem; }
     .legend-dot { width:11px; height:11px; border-radius:50%; display:inline-block; border:2px solid #ffffff; box-shadow:0 0 0 1px rgba(15,37,55,0.25); }
+    .legend-sep { color:var(--border-strong); }
+    .custom-marker { background:transparent; border:none; }
+    .custom-marker svg { display:block; overflow:visible; transition:transform 140ms ease; }
+    .custom-marker.is-hover svg { transform:scale(1.25); }
     .leaflet-tooltip.hotel-tooltip, .svg-tooltip { background:#ffffff; color:var(--ink); border:1px solid var(--border-strong); border-radius:8px; box-shadow:0 8px 24px rgba(15,37,55,0.16); padding:0.65rem 0.8rem; font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; font-size:var(--text-sm); line-height:1.45; min-width:225px; white-space:normal; }
     .svg-tooltip { position:absolute; pointer-events:none; z-index:20; display:none; max-width:270px; }
     .hotel-tooltip-title { font-weight:700; font-size:var(--text-body); color:var(--ink); margin-bottom:0.15rem; }
@@ -125,10 +129,15 @@
         <div id="hotelMap" role="application" aria-label="Kart over hoteller i Oslo sentrum"></div>
         <div id="svgTooltip" class="svg-tooltip"></div>
         <div class="map-legend">
-          <span class="legend-item"><span class="legend-dot" style="background:#0f5c35"></span>Bekreftet HC-rom på nett</span>
-          <span class="legend-item"><span class="legend-dot" style="background:#0b63b8"></span>HC-rom må forespørres</span>
-          <span class="legend-item"><span class="legend-dot" style="background:#8c1d18"></span>OBS: terskel på bad (3,5–5 cm)</span>
-          <span class="legend-item"><span class="legend-dot" style="background:#46586b"></span>Oslo S (referansepunkt)</span>
+          <span class="legend-item"><svg width="13" height="13" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#46586b" stroke="#fff" stroke-width="2"/></svg>Tilgjengelig</span>
+          <span class="legend-item"><svg width="13" height="13" viewBox="0 0 24 24"><polygon points="12,3 22,20 2,20" fill="#46586b" stroke="#fff" stroke-width="2"/></svg>Usikker</span>
+          <span class="legend-item"><svg width="13" height="13" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" fill="#46586b" stroke="#fff" stroke-width="2"/></svg>Utilgjengelig (terskel)</span>
+          <span class="legend-sep">|</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#16a34a"></span>&lt; 6 500 kr</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#eab308"></span>6 500–8 000 kr</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#f97316"></span>8 000–9 500 kr</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#dc2626"></span>&gt; 9 500 kr</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#64748b"></span>Pris mangler</span>
         </div>
       </div>
     </section>
@@ -202,7 +211,23 @@
     const svgTip = document.getElementById("svgTooltip");
     let map = null, markerLayer = null;
     const markersById = {};
-    function markerColor(s) { return s === "ok" ? "#0f5c35" : s === "caution" ? "#8c1d18" : "#0b63b8"; }
+    function priceColor(price) {
+      if (!price || price >= 999999) return "#64748b";
+      if (price < 6500) return "#16a34a";
+      if (price <= 8000) return "#eab308";
+      if (price <= 9500) return "#f97316";
+      return "#dc2626";
+    }
+    function shapeSvg(hcStatus, color, size) {
+      const s = size || 22;
+      if (hcStatus === "ok") {
+        return `<svg width="${s}" height="${s}" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="${color}" stroke="#ffffff" stroke-width="2.5"/></svg>`;
+      }
+      if (hcStatus === "caution") {
+        return `<svg width="${s}" height="${s}" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2" fill="${color}" stroke="#ffffff" stroke-width="2.5"/></svg>`;
+      }
+      return `<svg width="${s}" height="${s}" viewBox="0 0 24 24"><polygon points="12,2.5 22,20.5 2,20.5" fill="${color}" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
+    }
     function tooltipHtml(h) {
       const hcColor = h.hcStatus === "ok" ? "#0f5c35" : h.hcStatus === "caution" ? "#8c1d18" : "#7d4a00";
       return "<div class=\"hotel-tooltip-title\">" + h.name + "</div>" +
@@ -240,7 +265,13 @@
       svg += "<circle cx=\"" + osloS.x + "\" cy=\"" + osloS.y + "\" r=\"6\" fill=\"#46586b\" stroke=\"#ffffff\" stroke-width=\"2\"/>";
       list.forEach(h => {
         const x = px(h.lng).toFixed(1), y = py(h.lat).toFixed(1);
-        svg += "<g class=\"svg-pin\" data-id=\"" + h.id + "\" style=\"cursor:pointer\"><circle cx=\"" + x + "\" cy=\"" + y + "\" r=\"10\" fill=\"" + markerColor(h.hcStatus) + "\" stroke=\"#ffffff\" stroke-width=\"2.5\"/><title>" + h.name + "</title></g>";
+        const col = priceColor(effectivePrice(h, getActiveMode()));
+        const shp = h.hcStatus === "ok"
+          ? `<circle cx="${x}" cy="${y}" r="9.5" fill="${col}" stroke="#ffffff" stroke-width="2.5"/>`
+          : h.hcStatus === "caution"
+            ? `<rect x="${(Number(x)-8.5).toFixed(1)}" y="${(Number(y)-8.5).toFixed(1)}" width="17" height="17" rx="2" fill="${col}" stroke="#ffffff" stroke-width="2.5"/>`
+            : `<polygon points="${x},${(Number(y)-10).toFixed(1)} ${(Number(x)+10).toFixed(1)},${(Number(y)+8).toFixed(1)} ${(Number(x)-10).toFixed(1)},${(Number(y)+8).toFixed(1)}" fill="${col}" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/>`;
+        svg += `<g class="svg-pin" data-id="${h.id}" style="cursor:pointer">${shp}<title>${h.name}</title></g>`;
       });
       svg += "</svg>";
       mapEl.innerHTML = svg;
@@ -259,10 +290,12 @@
       Object.keys(markersById).forEach(k => delete markersById[k]);
       const bounds = [];
       list.forEach(h => {
-        const m = L.circleMarker([h.lat, h.lng], { radius: 9, fillColor: markerColor(h.hcStatus), color: "#ffffff", weight: 2.5, opacity: 1, fillOpacity: 0.95 });
-        m.bindTooltip(tooltipHtml(h), { direction: "auto", offset: [0, -10], opacity: 1, className: "hotel-tooltip" });
-        m.on("mouseover", () => m.setRadius(11));
-        m.on("mouseout", () => m.setRadius(9));
+        const col = priceColor(effectivePrice(h, getActiveMode()));
+        const icon = L.divIcon({ className: "custom-marker", html: shapeSvg(h.hcStatus, col, 22), iconSize: [22, 22], iconAnchor: [11, 11] });
+        const m = L.marker([h.lat, h.lng], { icon });
+        m.bindTooltip(tooltipHtml(h), { direction: "auto", offset: [0, -12], opacity: 1, className: "hotel-tooltip" });
+        m.on("mouseover", () => { const el = m.getElement(); if (el) el.classList.add("is-hover"); });
+        m.on("mouseout", () => { const el = m.getElement(); if (el) el.classList.remove("is-hover"); });
         m.on("click", () => scrollToRow(h.id));
         m.addTo(markerLayer);
         markersById[h.id] = m;
@@ -288,8 +321,8 @@
       }).join("");
       rowsEl.querySelectorAll("tr[data-hotel-id]").forEach(tr => {
         const id = tr.getAttribute("data-hotel-id");
-        tr.addEventListener("mouseenter", () => { const m = markersById[id]; if (m) { m.setRadius(11); m.openTooltip(); } });
-        tr.addEventListener("mouseleave", () => { const m = markersById[id]; if (m) { m.setRadius(9); m.closeTooltip(); } });
+        tr.addEventListener("mouseenter", () => { const m = markersById[id]; if (m) { const el = m.getElement(); if (el) el.classList.add("is-hover"); m.openTooltip(); } });
+        tr.addEventListener("mouseleave", () => { const m = markersById[id]; if (m) { const el = m.getElement(); if (el) el.classList.remove("is-hover"); m.closeTooltip(); } });
       });
       renderMap(list);
     }
